@@ -1,0 +1,99 @@
+-- Create the database
+CREATE DATABASE IF NOT EXISTS bursary_management_system;
+USE bursary_management_system;
+
+-- Students table
+CREATE TABLE students (
+    student_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_number VARCHAR(20) UNIQUE NOT NULL,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    contact_number VARCHAR(15) NOT NULL,
+    programme_course VARCHAR(100) NOT NULL,
+    year_of_study INT NOT NULL,
+    academic_status ENUM('Good Standing', 'Probation', 'Suspended') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Bursaries table
+CREATE TABLE bursaries (
+    bursary_id INT AUTO_INCREMENT PRIMARY KEY,
+    bursary_name VARCHAR(100) NOT NULL,
+    provider_organization VARCHAR(100) NOT NULL,
+    amount_awarded DECIMAL(10, 2) NOT NULL,
+    bursary_type ENUM('Merit-Based', 'Need-Based', 'Sports', 'Research', 'Other') NOT NULL,
+    academic_year VARCHAR(9) NOT NULL, -- Format: 2023-2024
+    description_requirements TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Applications table (FIXED)
+CREATE TABLE applications (
+    application_id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    bursary_id INT NOT NULL,
+    application_date DATE NOT NULL,
+    status ENUM('Pending', 'Approved', 'Rejected', 'Under Review') DEFAULT 'Pending',
+    academic_status_at_application ENUM('Good Standing', 'Probation', 'Suspended') NOT NULL,
+    academic_year VARCHAR(9) NOT NULL, -- Added this missing column
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (bursary_id) REFERENCES bursaries(bursary_id) ON DELETE CASCADE,
+    UNIQUE KEY unique_application (student_id, bursary_id, academic_year)
+);
+
+-- Payments table
+CREATE TABLE payments (
+    payment_id INT AUTO_INCREMENT PRIMARY KEY,
+    application_id INT NOT NULL,
+    payment_date DATE NOT NULL,
+    amount_paid DECIMAL(10, 2) NOT NULL,
+    payment_method ENUM('Bank Transfer', 'Credit Card', 'Debit Card', 'Cash', 'Other') NOT NULL,
+    reference_number VARCHAR(50) UNIQUE,
+    payment_notes TEXT,
+    status ENUM('Completed', 'Pending', 'Failed') DEFAULT 'Completed',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (application_id) REFERENCES applications(application_id) ON DELETE CASCADE
+);
+
+-- Users table for login system
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    role ENUM('Admin', 'Finance Officer', 'Reviewer') DEFAULT 'Reviewer',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Insert sample admin user (password: admin123)
+INSERT INTO users (username, password_hash, full_name, role) 
+VALUES ('admin', '$2a$10$rOzZUV/kuT7kfiF2CJqk.OfTxUK6U1NYf6l7b2cJQ7q7qkK9qYJZu', 'System Administrator', 'Admin');
+
+*****************************************************************************************************************************************
+-- Insert sample students
+INSERT INTO students (student_number, first_name, last_name, email, contact_number, programme_course, year_of_study, academic_status) VALUES
+('STU001', 'General', 'Mtshali', 'gen@gmail.com', '072-456-7890', 'Computer Science', 2, 'Good Standing'),
+('STU002', 'Smanga', 'Mbatha', 'sma@gmail.com', '071-456-7891', 'Business Administration', 3, 'Good Standing'),
+('STU003', 'Thandeka', 'Nkosi', 'tk@gmail.com', '068-456-7892', 'Engineering', 1, 'Probation');
+
+-- Insert sample bursaries
+INSERT INTO bursaries (bursary_name, provider_organization, amount_awarded, bursary_type, academic_year, description_requirements) VALUES
+('Academic Excellence Scholarship', 'University of South Africa', 15000.00, 'Merit-Based', '2023-2024', 'Awarded to students with outstanding academic records. Minimum GPA of 3.5 required.'),
+('Financial Need Bursary', 'Education Foundation', 10000.00, 'Need-Based', '2023-2024', 'For students demonstrating significant financial need. Must submit financial statements.'),
+('Sports Achievement Award', 'Sports Council', 8000.00, 'Sports', '2023-2024', 'For students who have represented the university in sports at regional or national level.');
+
+-- Insert sample applications (UPDATED with academic_year)
+INSERT INTO applications (student_id, bursary_id, application_date, status, academic_status_at_application, academic_year) VALUES
+(1, 1, '2023-09-15', 'Approved', 'Good Standing', '2023-2024'),
+(2, 2, '2023-09-20', 'Under Review', 'Good Standing', '2023-2024'),
+(3, 3, '2023-09-25', 'Pending', 'Probation', '2023-2024');
+
+-- Insert sample payments
+INSERT INTO payments (application_id, payment_date, amount_paid, payment_method, reference_number, payment_notes, status) VALUES
+(1, '2023-10-05', 15000.00, 'Bank Transfer', 'REF123456', 'First installment of academic scholarship', 'Completed');
